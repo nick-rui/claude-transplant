@@ -1527,12 +1527,14 @@ struct RowKey: PreferenceKey {
     }
 }
 
+private final class RowHover: ObservableObject { @Published var on = false }
+
 struct ReorderableAccountRow: View {
     @EnvironmentObject private var model: Model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let account: Account
     let column: String
-    @State private var hovered = false
+    @StateObject private var hover = RowHover()
     @GestureState private var gestureActive = false
     private var dragging: Bool { model.isDraggingAccount(account.id, column: column) }
     private var selected: Bool { column == "to" ? model.to == account.id : model.from.contains(account.id) }
@@ -1543,12 +1545,12 @@ struct ReorderableAccountRow: View {
             if column == "to" { model.selectTarget(account.id) } else { model.toggle(account.id) }
         }
         .padding(.horizontal, 10)
-        .background(dragging ? Color(white: 0.21) : selected ? Color.accentColor.opacity(0.09) : hovered ? Color.white.opacity(0.045) : Color.clear, in: RoundedRectangle(cornerRadius: 9))
+        .background(dragging ? Color(white: 0.21) : selected ? Color.accentColor.opacity(0.09) : hover.on ? Color.white.opacity(0.045) : Color.clear, in: RoundedRectangle(cornerRadius: 9))
         .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(dragging ? Color.accentColor.opacity(0.45) : Color.white.opacity(selected ? 0.05 : 0), lineWidth: 1))
         .contentShape(RoundedRectangle(cornerRadius: 9))
         .scaleEffect(dragging && !reduceMotion ? 1.015 : 1)
         .shadow(color: .black.opacity(dragging ? 0.28 : 0), radius: 9, y: 4)
-        .onHover { hovered = $0 }
+        .onHover { hover.on = $0 }
         .highPriorityGesture(DragGesture(minimumDistance: 5, coordinateSpace: .named("accounts-" + column))
             .updating($gestureActive) { _, active, _ in active = true }
             .onChanged { value in model.updateAccountDrag(account.id, column: column, translation: value.translation.height) }
